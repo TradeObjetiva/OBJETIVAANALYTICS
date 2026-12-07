@@ -180,6 +180,15 @@
                     <span>Colaboradores</span>
                 </a>
 
+                <a class="tab-btn" data-target="trello" id="nav-trello" href="#trello" title="Quadros (Trello)">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                        <rect x="7" y="7" width="3" height="9"></rect>
+                        <rect x="14" y="7" width="3" height="5"></rect>
+                    </svg>
+                    <span>Quadros</span>
+                </a>
+
                 <a class="tab-btn" data-target="profile" href="#profile" title="Meu Perfil">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                         <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
@@ -388,6 +397,11 @@
                                         <input type="checkbox" value="colaboradores-base" checked
                                             style="accent-color: var(--primary);"> Colaboradores
                                     </label>
+                                    <label
+                                        style="display: flex; align-items: center; gap: 8px; font-size: 12px; cursor: pointer; color: var(--text-main);">
+                                        <input type="checkbox" value="trello" checked
+                                            style="accent-color: var(--primary);"> Quadros (Trello)
+                                    </label>
                                 </div>
                             </div>
                             <button type="submit" class="login-btn" style="margin-top: 20px;">Criar Conta e
@@ -439,6 +453,9 @@
             </div>
             <div class="view-container" id="cartas">
                 <div id="react-cartas-root" style="width: 100%; height: 100%; min-height: 100%;"></div>
+            </div>
+            <div class="view-container" id="trello">
+                <div id="react-trello-root" style="width: 100%; height: 100%; min-height: 100%;"></div>
             </div>
             <div class="view-container" id="analytics">
                 <iframe id="iframe-campanha" src="public/subsystems/sistema-campanha/index.html?v=20261110_v9" frameborder="0"></iframe>
@@ -626,6 +643,14 @@
                     <circle cx="15" cy="7" r="4"></circle>
                 </svg>
                 <span>Colaboradores</span>
+            </a>
+            <a class="nav-tab-mobile" data-target="trello" href="#trello">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                    <rect x="7" y="7" width="3" height="9"></rect>
+                    <rect x="14" y="7" width="3" height="5"></rect>
+                </svg>
+                <span>Quadros (Trello)</span>
             </a>
             <div class="sidebar-divider"></div>
             <a class="nav-tab-mobile" data-target="profile" href="#profile">

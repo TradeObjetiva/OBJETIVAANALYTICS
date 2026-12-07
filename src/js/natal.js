@@ -350,27 +350,6 @@
 
 
     // ============================================
-    //  IDEIA 6: VELAS DECORATIVAS NOS SEPARADORES DO MENU
-    // ============================================
-    function addCandlesToMenu() {
-        const accordions = document.querySelectorAll('.sidebar-nav .nav-accordion');
-        accordions.forEach(acc => {
-            if (acc.querySelector('.xmas-candle')) return;
-
-            const candle = document.createElement('div');
-            candle.className = 'xmas-candle';
-            candle.innerHTML = `
-                <div class="xmas-candle-flame"></div>
-                <div class="xmas-candle-body">
-                    <div class="xmas-candle-glow"></div>
-                </div>
-            `;
-            acc.appendChild(candle);
-        });
-    }
-
-
-    // ============================================
     //  IDEIA 7: ESTRELA DE NATAL GIRATÓRIA NO TOPO
     // ============================================
     function addStarToSidebar() {
@@ -460,7 +439,6 @@
         createSleighEasterEgg();
         createCountdownBanner();
         addLoginXmasMessage();
-        addCandlesToMenu();
         addStarToSidebar();
         addXmasTooltips();
         decorateEmptyStates();

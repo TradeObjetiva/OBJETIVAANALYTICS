@@ -2712,7 +2712,8 @@ window.openEditPermissions = async (userId) => {
         { id: 'roteiro', label: 'Rotas' },
         { id: 'analytics', label: 'Analytics' },
         { id: 'assiduidade', label: 'Assiduidade' },
-        { id: 'colaboradores-base', label: 'Colaboradores' }
+        { id: 'colaboradores-base', label: 'Colaboradores' },
+        { id: 'trello', label: 'Quadros (Trello)' }
     ];
 
     const userProjs = user.allowed_projects || [];

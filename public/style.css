@@ -1286,3 +1286,36 @@ body {
     border-bottom: 1px solid var(--border);
     font-size: 14px;
 }
+
+
+/* ========================================================
+   BARRAS DE ROLAGEM TRANSLÚCIDAS (ESTILO VIDRO)
+   ======================================================== */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+}
+
+*::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+    background: rgba(148, 163, 184, 0.06);
+    border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.32);
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+*::-webkit-scrollbar-thumb:hover {
+    background: rgba(148, 163, 184, 0.52);
+}
+
+*::-webkit-scrollbar-corner {
+    background: transparent;
+}

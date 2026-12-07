@@ -33,24 +33,34 @@
             min-height: 100vh;
         }
 
-        /* Modern Custom Scrollbar */
+        /* Modern Translucent Glass Scrollbar */
+        * {
+            scrollbar-width: thin;
+            scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+        }
+
         ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
+            width: 8px;
+            height: 8px;
         }
 
         ::-webkit-scrollbar-track {
-            background: transparent;
+            background: rgba(148, 163, 184, 0.06);
+            border-radius: 999px;
         }
 
         ::-webkit-scrollbar-thumb {
-            background: rgba(128, 128, 128, 0.2);
-            border-radius: 10px;
-            transition: var(--transition);
+            background: rgba(148, 163, 184, 0.32);
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
         }
 
         ::-webkit-scrollbar-thumb:hover {
-            background: rgba(128, 128, 128, 0.4);
+            background: rgba(148, 163, 184, 0.52);
+        }
+
+        ::-webkit-scrollbar-corner {
+            background: transparent;
         }
 
         .assiduidade-container {
@@ -215,9 +225,19 @@
             height: 8px;
         }
 
+        .table-wrapper::-webkit-scrollbar-track {
+            background: rgba(148, 163, 184, 0.06);
+            border-radius: 999px;
+        }
+
         .table-wrapper::-webkit-scrollbar-thumb {
-            background: rgba(128, 128, 128, 0.2);
-            border-radius: 10px;
+            background: rgba(148, 163, 184, 0.32);
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .table-wrapper::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.52);
         }
 
         table {

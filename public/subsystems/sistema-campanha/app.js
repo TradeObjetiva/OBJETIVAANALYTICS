@@ -1831,13 +1831,45 @@ async function carregarCampanhaSalvaIncremental() {
   try {
     const { data: savedColabs, error } = await sb
       .from('tb_campanha_colaboradores')
-      .select('*');
+      .select('*')
+      .order('updated_at', { ascending: true });
 
     if (!error && savedColabs && savedColabs.length > 0) {
       const map = {};
       savedColabs.forEach(c => {
         const nomeClean = (c.nome || '').trim().toUpperCase();
-        map[nomeClean] = c;
+        if (!map[nomeClean]) {
+          map[nomeClean] = c;
+        } else {
+          // Mescla períodos preservando pontualidade/assiduidade não zeradas de registros anteriores
+          const prevPers = Array.isArray(map[nomeClean].periodos) ? map[nomeClean].periodos : [];
+          const currPers = Array.isArray(c.periodos) ? c.periodos : [];
+          const mergedPers = [...prevPers];
+          currPers.forEach(cp => {
+            const idx = mergedPers.findIndex(pp => pp.period_id === cp.period_id || pp.period_name === cp.period_name);
+            if (idx === -1) {
+              mergedPers.push(cp);
+            } else {
+              const prev = mergedPers[idx];
+              const cpHasPont = (cp.pontos_pontualidade_total || cp.pontos_pontualidade || 0) > 0;
+              const prevHasPont = (prev.pontos_pontualidade_total || prev.pontos_pontualidade || 0) > 0;
+              mergedPers[idx] = {
+                ...prev,
+                ...cp,
+                // Não deixa um registro sem pontualidade apagar pontualidade já salva em outro mês
+                dias_planejados: cpHasPont ? cp.dias_planejados : (prev.dias_planejados || cp.dias_planejados || 0),
+                dias_trabalhados: cpHasPont ? cp.dias_trabalhados : (prev.dias_trabalhados || cp.dias_trabalhados || 0),
+                dias_pontuais: cpHasPont ? cp.dias_pontuais : (prev.dias_pontuais || cp.dias_pontuais || 0),
+                dias_com_atraso: cpHasPont ? cp.dias_com_atraso : (prev.dias_com_atraso || cp.dias_com_atraso || 0),
+                pontos_pontualidade: cpHasPont ? cp.pontos_pontualidade : (prev.pontos_pontualidade || cp.pontos_pontualidade || 0),
+                bonus_pontualidade: cpHasPont ? cp.bonus_pontualidade : (prev.bonus_pontualidade || cp.bonus_pontualidade || 0),
+                ganhou_bonus: cpHasPont ? cp.ganhou_bonus : (prev.ganhou_bonus || cp.ganhou_bonus || false),
+                pontos_pontualidade_total: cpHasPont ? cp.pontos_pontualidade_total : (prev.pontos_pontualidade_total || cp.pontos_pontualidade_total || 0),
+              };
+            }
+          });
+          map[nomeClean] = { ...map[nomeClean], ...c, periodos: mergedPers };
+        }
       });
       campanhaSalvaMap = map;
       console.log(`[Campanha Incremental] ${savedColabs.length} registros previamente salvos encontrados no Supabase.`);
@@ -1866,10 +1898,33 @@ async function carregarCampanhaSalvaIncremental() {
           existing.ativo = true;
           normalizarPromotorEfetividade(existing);
           if (saved.periodos && saved.periodos.length > 0) {
-            existing.periodos = saved.periodos.map(per => ({
-              ...per,
-              efetividade: 0 // Recalculado exclusivamente por atualizarTodosPeriodosFechamento()
-            }));
+            const merged = [...(existing.periodos || [])];
+            saved.periodos.forEach(sp => {
+              const idx = merged.findIndex(ep => ep.period_id === sp.period_id || ep.period_name === sp.period_name);
+              if (idx === -1) {
+                merged.push({ ...sp, efetividade: 0 });
+              } else {
+                const ep = merged[idx];
+                const spHasPont = (sp.pontos_pontualidade_total || sp.pontos_pontualidade || 0) > 0;
+                const epHasPont = (ep.pontos_pontualidade_total || ep.pontos_pontualidade || 0) > 0;
+                merged[idx] = {
+                  ...ep,
+                  ...sp,
+                  efetividade: 0,
+                  ...(epHasPont && !spHasPont ? {
+                    dias_planejados: ep.dias_planejados,
+                    dias_trabalhados: ep.dias_trabalhados,
+                    dias_pontuais: ep.dias_pontuais,
+                    dias_com_atraso: ep.dias_com_atraso,
+                    pontos_pontualidade: ep.pontos_pontualidade,
+                    bonus_pontualidade: ep.bonus_pontualidade,
+                    ganhou_bonus: ep.ganhou_bonus,
+                    pontos_pontualidade_total: ep.pontos_pontualidade_total,
+                  } : {})
+                };
+              }
+            });
+            existing.periodos = merged;
           }
           if (saved.pontos_extras !== undefined) {
             existing.pontos_extras = saved.pontos_extras;
@@ -2142,15 +2197,41 @@ async function executarProcessamentoClienteComSheetJS() {
   // REGRA: Assiduidade é 100% controlada pela tb_assiduidade. A folha só afere atrasos.
   aplicarFaltasEmAllPromotores();
 
-  // 4. Aplica dados previamente salvos (modo incremental)
+  // 4. Aplica dados previamente salvos (modo incremental) sem sobrescrever pontualidade recém-calculada
   if (campanhaSalvaMap && Object.keys(campanhaSalvaMap).length > 0) {
     allPromotores.forEach(prom => {
-      const saved = campanhaSalvaMap[prom.nome];
+      const saved = campanhaSalvaMap[(prom.nome || '').trim().toUpperCase()];
       if (saved && saved.periodos && saved.periodos.length > 0) {
-        // Preserva períodos que já tinham sido salvos
         saved.periodos.forEach(savedPer => {
           const pObj = prom.periodos.find(x => x.period_id === savedPer.period_id || x.period_name === savedPer.period_name);
-          if (pObj && (savedPer.pontos_assiduidade !== 0 || savedPer.ilha > 0 || savedPer.ponta > 0)) {
+          if (!pObj) return;
+
+          const hasSavedData =
+            savedPer.pontos_assiduidade !== 0 ||
+            (savedPer.pontos_pontualidade_total || savedPer.pontos_pontualidade || 0) > 0 ||
+            savedPer.ilha > 0 ||
+            savedPer.meia_ilha > 0 ||
+            savedPer.ponta > 0 ||
+            savedPer.meia_ponta > 0;
+
+          if (!hasSavedData) return;
+
+          // Se a folha recém-processada já calculou pontualidade para este período, preserva o novo cálculo
+          const hasNewPont = (pObj.pontos_pontualidade_total || pObj.pontos_pontualidade || 0) > 0 || (pObj.dias_pontuais || 0) > 0;
+          if (hasNewPont) {
+            const newPontData = {
+              dias_planejados: pObj.dias_planejados,
+              dias_trabalhados: pObj.dias_trabalhados,
+              dias_pontuais: pObj.dias_pontuais,
+              dias_com_atraso: pObj.dias_com_atraso,
+              pontos_pontualidade: pObj.pontos_pontualidade,
+              bonus_pontualidade: pObj.bonus_pontualidade,
+              ganhou_bonus: pObj.ganhou_bonus,
+              pontos_pontualidade_total: pObj.pontos_pontualidade_total,
+              detalhes_dias: pObj.detalhes_dias,
+            };
+            Object.assign(pObj, savedPer, newPontData);
+          } else {
             Object.assign(pObj, savedPer);
           }
         });
@@ -2168,6 +2249,11 @@ async function executarProcessamentoClienteComSheetJS() {
 
   btnDownloadCampanha.disabled = false;
   if (btnSalvarSupabase) btnSalvarSupabase.disabled = false;
+
+  // 6. Auto-salva no Supabase quando uma folha de ponto foi processada para não perder pontualidade
+  if (selectedFolhaFile) {
+    await salvarCampanhaNoSupabase();
+  }
   showToast("✓ Planilhas e Folha de Ponto processadas com sucesso! Atrasos reconhecidos e faltas sincronizadas.", "success");
 }
 
@@ -3452,13 +3538,22 @@ async function salvarCampanhaNoSupabase() {
       };
     });
 
-    const { error } = await sb
-      .from('tb_campanha_colaboradores')
-      .upsert(registros, { onConflict: 'nome,mes_referencia' });
+    // Envia em lotes de 50 para evitar timeout/limite de payload quando houver detalhes_dias
+    let saveError = null;
+    for (let i = 0; i < registros.length; i += 50) {
+      const chunk = registros.slice(i, i + 50);
+      const { error } = await sb
+        .from('tb_campanha_colaboradores')
+        .upsert(chunk, { onConflict: 'nome,mes_referencia' });
+      if (error) {
+        saveError = error;
+        break;
+      }
+    }
 
-    if (error) {
-      console.error("Erro Supabase:", error);
-      showToast("Erro ao salvar no Supabase: " + error.message, "danger", 6000);
+    if (saveError) {
+      console.error("Erro Supabase:", saveError);
+      showToast("Erro ao salvar no Supabase: " + saveError.message, "danger", 6000);
     } else {
       showToast(`🎉 ${registros.length} colaboradores salvos no Supabase com sucesso (${mesRef})!`, "success", 5000);
     }

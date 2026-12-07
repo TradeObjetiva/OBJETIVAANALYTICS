@@ -555,23 +555,34 @@ input:focus {
   transition: var(--transition);
 }
 
-/* Scrollbar */
-#preview-scroll-container::-webkit-scrollbar {
+/* Scrollbar Translúcida */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+}
+
+*::-webkit-scrollbar {
   width: 8px;
+  height: 8px;
 }
 
-#preview-scroll-container::-webkit-scrollbar-track {
-  background: #e2e8f0;
-  border-radius: 10px;
+*::-webkit-scrollbar-track {
+  background: rgba(148, 163, 184, 0.06);
+  border-radius: 999px;
 }
 
-#preview-scroll-container::-webkit-scrollbar-thumb {
-  background: #f97316;
-  border-radius: 10px;
+*::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.32);
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-#preview-scroll-container::-webkit-scrollbar-thumb:hover {
-  background: #ea580c;
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.52);
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
 }
 
 /* Responsividade */

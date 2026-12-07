@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { Dashboard } from './pages/Dashboard.jsx';
 import { ReportsPage } from './pages/ReportsPage.jsx';
 import { LettersPage } from './pages/LettersPage.jsx';
+import { TrelloPage } from './pages/TrelloPage.jsx';
 
 export function mountReactApps() {
   // 1. Dashboard Principal
@@ -42,6 +43,19 @@ export function mountReactApps() {
     }
   } catch (err) {
     console.error('[React] Erro ao montar Cartas:', err);
+  }
+
+  // 4. Quadros Kanban / Trello (Nativo)
+  try {
+    const trelloContainer = document.getElementById('react-trello-root');
+    if (trelloContainer && !trelloContainer.__reactRoot) {
+      const root = createRoot(trelloContainer);
+      trelloContainer.__reactRoot = root;
+      root.render(<TrelloPage />);
+      console.log('[React] Quadros Kanban montado com sucesso.');
+    }
+  } catch (err) {
+    console.error('[React] Erro ao montar Quadros Kanban:', err);
   }
 }
 
